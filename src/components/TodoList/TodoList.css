@@ -1,0 +1,35 @@
+.todo-list-container li {
+  display: flex;
+  align-items: center;
+  padding: 10px;
+  background-color: #fff;
+  border-bottom: 1px solid #eee;
+}
+
+/* Tarea completada con texto tachado */
+.todo-list-container li.completed span {
+  text-decoration: line-through;
+  color: gray;
+  opacity: 0.7;
+}
+
+/* Estilo para el checkbox */
+.todo-list-container li input[type="checkbox"] {
+  margin-right: 10px;
+  cursor: pointer;
+}
+
+/* Botón eliminar */
+.delete-button {
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+  color: #e63946;
+  transition: color 0.2s ease;
+}
+
+.delete-button:hover {
+  color: #a32029;
+}
