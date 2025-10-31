@@ -9,13 +9,13 @@ const TodoItem = ({ task, onToggleComplete, onDeleteTask }) => {
         <input
           type="checkbox"
           checked={task.isComplete}
-          onChange={onToggleComplete} // ✅ Ya no pasamos el ID
+          onChange={onToggleComplete} // Ya no pasamos el ID
         />
         <span className="task-text">{task.text}</span>
       </div>
       <button
         className="delete-btn"
-        onClick={onDeleteTask} // ✅ Ya no necesita argumentos
+        onClick={onDeleteTask} // Ya no necesita argumentos
       >
         <IconTrash />
       </button>

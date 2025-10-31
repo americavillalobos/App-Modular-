@@ -10,8 +10,10 @@ import {
 const TodoList = () => {
   const [tasks, setTasks] = useState([]);
   const [inputValue, setInputValue] = useState('');
+  const [completedTasks, setCompletedTasks] = useState([]);
+  const [deletedTasks, setDeletedTasks] = useState([]);
 
-  // --- LEER TAREAS (GET) ---
+  // --- LEER TAREAS ACTIVAS ---
   useEffect(() => {
     const collectionRef = collection(db, "tasks");
     const q = query(collectionRef, orderBy("createdAt", "asc"));
@@ -27,7 +29,31 @@ const TodoList = () => {
     return () => unsubscribe();
   }, []);
 
-  // --- AÑADIR TAREA (CREATE) ---
+  // --- LEER HISTORIAL DE COMPLETADAS ---
+  useEffect(() => {
+    const completedRef = collection(db, "completedTasks");
+    const q = query(completedRef, orderBy("completedAt", "desc"));
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      setCompletedTasks(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  // --- LEER HISTORIAL DE ELIMINADAS ---
+  useEffect(() => {
+    const deletedRef = collection(db, "deletedTasks");
+    const q = query(deletedRef, orderBy("deletedAt", "desc"));
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      setDeletedTasks(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  // --- AÑADIR TAREA ---
   const handleAddTask = async (e) => {
     e.preventDefault();
     if (inputValue.trim() === '') return;
@@ -39,21 +65,41 @@ const TodoList = () => {
     });
 
     setInputValue('');
-    // onSnapshot detectará el nuevo documento automáticamente
   };
 
-  // --- MARCAR / DESMARCAR TAREA (UPDATE) ---
+  // --- MARCAR / DESMARCAR COMPLETADA ---
   const handleToggleComplete = async (task) => {
     const taskRef = doc(db, "tasks", task.id);
-    await updateDoc(taskRef, { isComplete: !task.isComplete });
-    // onSnapshot actualizará el estado automáticamente
+
+    if (!task.isComplete) {
+      // Marcar como completada
+      await updateDoc(taskRef, { isComplete: true });
+
+      // Guardar en historial de completadas
+      await addDoc(collection(db, "completedTasks"), {
+        text: task.text,
+        createdAt: task.createdAt,
+        completedAt: serverTimestamp()
+      });
+    } else {
+      // Desmarcar completada
+      await updateDoc(taskRef, { isComplete: false });
+    }
   };
 
-  // --- BORRAR TAREA (DELETE) ---
-  const handleDeleteTask = async (idToDelete) => {
-    const taskRef = doc(db, "tasks", idToDelete);
+  // --- BORRAR TAREA ---
+  const handleDeleteTask = async (task) => {
+    const taskRef = doc(db, "tasks", task.id);
+
+    // Guardar en historial de eliminadas
+    await addDoc(collection(db, "deletedTasks"), {
+      text: task.text,
+      createdAt: task.createdAt,
+      deletedAt: serverTimestamp()
+    });
+
+    // Eliminar de tasks
     await deleteDoc(taskRef);
-    // onSnapshot también se encargará de actualizar la lista
   };
 
   return (
@@ -72,16 +118,37 @@ const TodoList = () => {
 
       <ul>
         {tasks.map(task => (
-          <TodoItem 
+          <TodoItem
             key={task.id}
             task={task}
-            // Pasamos el objeto completo
             onToggleComplete={() => handleToggleComplete(task)} 
-            // Pasamos la función directa con el ID
-            onDeleteTask={() => handleDeleteTask(task.id)} 
+            onDeleteTask={() => handleDeleteTask(task)} 
           />
         ))}
       </ul>
+
+      {/* ---------------- HISTORIAL ---------------- */}
+      <div className="task-history">
+        <h3>Historial de Tareas Completadas</h3>
+        <ul>
+          {completedTasks.length === 0 && <li>No hay tareas completadas aún.</li>}
+          {completedTasks.map(task => (
+            <li key={task.id}>
+              {task.text} - Completada: {task.completedAt?.toDate().toLocaleString("es-MX")}
+            </li>
+          ))}
+        </ul>
+
+        <h3>Historial de Tareas Eliminadas</h3>
+        <ul>
+          {deletedTasks.length === 0 && <li>No hay tareas eliminadas aún.</li>}
+          {deletedTasks.map(task => (
+            <li key={task.id}>
+              {task.text} - Eliminada: {task.deletedAt?.toDate().toLocaleString("es-MX")}
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 };
