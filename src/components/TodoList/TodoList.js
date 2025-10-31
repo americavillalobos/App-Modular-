@@ -77,16 +77,16 @@ const TodoList = () => {
 
       // Guardar en historial de completadas con taskId
       await addDoc(collection(db, "completedTasks"), {
-        taskId: task.id,
+        taskId: task.id,  // <-- Importante para luego poder eliminarlo
         text: task.text,
         createdAt: task.createdAt,
         completedAt: serverTimestamp()
       });
     } else {
-      // Desmarcar completada
+      // Desmarcar completada en tasks
       await updateDoc(taskRef, { isComplete: false });
 
-      // Eliminar del historial de completadas
+      // Eliminar del historial de completadas usando taskId
       const completedRef = collection(db, "completedTasks");
       const snapshot = await getDocs(completedRef);
       snapshot.forEach(async (docSnap) => {
