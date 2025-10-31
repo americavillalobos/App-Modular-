@@ -4,7 +4,7 @@ import TodoItem from '../TodoItem/TodoItem';
 import { db } from '../../firebaseConfig';
 import { 
   collection, query, orderBy, onSnapshot, addDoc, 
-  doc, updateDoc, deleteDoc, serverTimestamp 
+  doc, updateDoc, deleteDoc, serverTimestamp, getDocs 
 } from "firebase/firestore";
 
 const TodoList = () => {
@@ -75,8 +75,9 @@ const TodoList = () => {
       // Marcar como completada
       await updateDoc(taskRef, { isComplete: true });
 
-      // Guardar en historial de completadas
+      // Guardar en historial de completadas con taskId
       await addDoc(collection(db, "completedTasks"), {
+        taskId: task.id,
         text: task.text,
         createdAt: task.createdAt,
         completedAt: serverTimestamp()
@@ -84,6 +85,17 @@ const TodoList = () => {
     } else {
       // Desmarcar completada
       await updateDoc(taskRef, { isComplete: false });
+
+      // Eliminar del historial de completadas
+      const completedRef = collection(db, "completedTasks");
+      const snapshot = await getDocs(completedRef);
+      snapshot.forEach(async (docSnap) => {
+        const data = docSnap.data();
+        if (data.taskId === task.id) {
+          const docRef = doc(db, "completedTasks", docSnap.id);
+          await deleteDoc(docRef);
+        }
+      });
     }
   };
 
